@@ -52,7 +52,7 @@ impl ManifestApplierConfig {
     }
 
     fn build_client(&self) -> Result<Client> {
-        let mut builder = Client::builder()
+        let mut builder = rusternetes_common::tls::http_client_builder()
             .use_rustls_tls()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())

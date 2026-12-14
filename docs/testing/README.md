@@ -48,19 +48,19 @@ This directory contains all testing-related documentation for the Rusternetes pr
 
 ### Run All Tests
 ```bash
-cargo test --no-default-features
+cargo test --no-default-features --features aws-lc
 ```
 
 ### Run Specific Component Tests
 ```bash
 # Controller integration tests
-cargo test --test hpa_controller_test --no-default-features
+cargo test --test hpa_controller_test --no-default-features --features aws-lc
 
 # Scheduler tests
-cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features
+cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features --features aws-lc
 
 # E2E workflow tests
-cargo test --test e2e_workflow_test --no-default-features
+cargo test --test e2e_workflow_test --no-default-features --features aws-lc
 ```
 
 ### Check Current Test Status

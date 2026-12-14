@@ -6,14 +6,16 @@ authors.workspace = true
 license.workspace = true
 
 [features]
-default = []
+default = ["aws-lc"]
+aws-lc = ["rusternetes-common/aws-lc"]
+rustcrypto = ["rusternetes-common/rustcrypto"]
 sqlite = ["dep:rhino"]
 redis = ["dep:rhino"]
 # Embedded redb store: no rhino, no external process.
 redb = ["dep:tunnr-etcd"]
 
 [dependencies]
-rusternetes-common = { path = "../common" }
+rusternetes-common = { path = "../common", default-features = false }
 rhino = { git = "https://github.com/calfonso/rhino", branch = "main", optional = true }
 tunnr-etcd = { version = "0.2", optional = true }
 tokio.workspace = true

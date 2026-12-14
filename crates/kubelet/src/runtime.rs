@@ -99,7 +99,7 @@ impl TokenRequester {
         client_cert_file: Option<&str>,
         client_key_file: Option<&str>,
     ) -> Result<Self> {
-        let mut builder = reqwest::Client::builder()
+        let mut builder = rusternetes_common::tls::http_client_builder()
             .use_rustls_tls()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -7546,7 +7546,7 @@ impl ContainerRuntime {
 
         // Kubernetes probes skip TLS verification (accept self-signed certs).
         // Disable proxy to ensure direct connection to pod IPs.
-        let client = reqwest::Client::builder()
+        let client = rusternetes_common::tls::http_client_builder()
             .timeout(timeout)
             .danger_accept_invalid_certs(true)
             .no_proxy()
@@ -7936,7 +7936,7 @@ impl ContainerRuntime {
                 url, container_name
             );
 
-            let client = reqwest::Client::builder()
+            let client = rusternetes_common::tls::http_client_builder()
                 .timeout(Duration::from_secs(10))
                 .danger_accept_invalid_certs(true)
                 .no_proxy()
@@ -10974,7 +10974,7 @@ mod tests {
     #[test]
     fn test_no_proxy_client_builds_successfully() {
         // Verify that a reqwest client with no_proxy and danger_accept_invalid_certs builds OK
-        let client = reqwest::Client::builder()
+        let client = rusternetes_common::tls::http_client_builder()
             .timeout(std::time::Duration::from_secs(1))
             .danger_accept_invalid_certs(true)
             .no_proxy()

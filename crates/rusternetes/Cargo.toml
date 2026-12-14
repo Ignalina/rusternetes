@@ -11,7 +11,11 @@ name = "rusternetes"
 path = "src/main.rs"
 
 [features]
-default = ["sqlite"]
+default = ["sqlite", "aws-lc"]
+# TLS and keys on aws-lc and ring (C and assembly).
+aws-lc = ["rusternetes-common/aws-lc", "rusternetes-kubelet/aws-lc"]
+# TLS and keys on RustCrypto, in Rust alone. Use it with --no-default-features.
+rustcrypto = ["rusternetes-common/rustcrypto", "rusternetes-kubelet/rustcrypto"]
 sqlite = [
     "rusternetes-storage/sqlite",
     "rusternetes-api-server/sqlite",
@@ -42,13 +46,13 @@ redb = [
 youki = ["rusternetes-kubelet/youki"]
 
 [dependencies]
-rusternetes-api-server = { path = "../api-server" }
-rusternetes-scheduler = { path = "../scheduler" }
-rusternetes-controller-manager = { path = "../controller-manager" }
-rusternetes-kubelet = { path = "../kubelet" }
-rusternetes-kube-proxy = { path = "../kube-proxy" }
-rusternetes-storage = { path = "../storage" }
-rusternetes-common = { path = "../common" }
+rusternetes-api-server = { path = "../api-server", default-features = false }
+rusternetes-scheduler = { path = "../scheduler", default-features = false }
+rusternetes-controller-manager = { path = "../controller-manager", default-features = false }
+rusternetes-kubelet = { path = "../kubelet", default-features = false }
+rusternetes-kube-proxy = { path = "../kube-proxy", default-features = false }
+rusternetes-storage = { path = "../storage", default-features = false }
+rusternetes-common = { path = "../common", default-features = false }
 tokio.workspace = true
 clap.workspace = true
 tracing.workspace = true
@@ -60,7 +64,7 @@ serde_yaml.workspace = true
 reqwest.workspace = true
 base64.workspace = true
 axum.workspace = true
-axum-server = { version = "0.7", features = ["tls-rustls"] }
+axum-server = { version = "0.7", features = ["tls-rustls-no-provider"] }
 rustls.workspace = true
 rustls-pemfile = "2.1"
 sha2 = "0.11"
@@ -71,5 +75,5 @@ futures.workspace = true
 tunnr-etcd = { version = "0.2", optional = true, features = ["server"] }
 
 [dev-dependencies]
-rcgen.workspace = true
+rcgen = { workspace = true, features = ["crypto", "ring"] }
 tempfile = "3"

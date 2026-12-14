@@ -1,4 +1,5 @@
 use crate::error::{Error, Result};
+use crate::keys::KeyPair;
 use base64::Engine;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
@@ -297,10 +298,10 @@ impl TokenManager {
     }
 }
 
-fn parse_signing_key(pem: &[u8]) -> Result<rcgen::KeyPair> {
+fn parse_signing_key(pem: &[u8]) -> Result<KeyPair> {
     let pem = std::str::from_utf8(pem)
         .map_err(|_| Error::Internal("Signing key is not valid PEM".into()))?;
-    rcgen::KeyPair::from_pem(pem).map_err(|e| Error::Internal(format!("Invalid signing key: {e}")))
+    KeyPair::from_pem(pem).map_err(|e| Error::Internal(format!("Invalid signing key: {e}")))
 }
 
 fn jwk_thumbprint(fields: &serde_json::Value) -> String {
@@ -380,7 +381,7 @@ fn load_or_create_es256(path: &std::path::Path) -> Result<TokenManager> {
         Err(e) => return Err(io_error(e)),
     }
 
-    let key = rcgen::KeyPair::generate()
+    let key = KeyPair::generate()
         .map_err(|e| Error::Internal(format!("Cannot generate signing key: {e}")))?;
     let temporary = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
     let mut file = fs::OpenOptions::new()
@@ -748,7 +749,7 @@ impl OIDCTokenValidator {
             issuer_url,
             client_id,
             jwks: std::sync::RwLock::new(None),
-            http_client: reqwest::Client::new(),
+            http_client: crate::tls::http_client(),
             ca_cert,
         }
     }
@@ -935,12 +936,12 @@ impl WebhookTokenAuthenticator {
             let cert = reqwest::Certificate::from_pem(cert_pem.as_bytes())
                 .map_err(|e| Error::Internal(format!("Failed to parse CA certificate: {}", e)))?;
 
-            reqwest::Client::builder()
+            crate::tls::http_client_builder()
                 .add_root_certificate(cert)
                 .build()
                 .map_err(|e| Error::Internal(format!("Failed to create HTTP client: {}", e)))?
         } else {
-            reqwest::Client::new()
+            crate::tls::http_client()
         };
 
         Ok(Self {

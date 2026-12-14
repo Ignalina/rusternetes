@@ -265,7 +265,7 @@ pub(crate) fn worker_client(ca: &str, cert: &str, key: &str) -> Result<reqwest::
     identity.push(b'\n');
     identity.extend(std::fs::read(key).context("Read kubelet client key")?);
 
-    let mut client = reqwest::Client::builder()
+    let mut client = rusternetes_common::tls::http_client_builder()
         .use_rustls_tls()
         .https_only(true)
         .no_proxy()
@@ -491,7 +491,7 @@ mod tests {
         }))
         .unwrap();
 
-        let no_identity = reqwest::Client::builder()
+        let no_identity = rusternetes_common::tls::http_client_builder()
             .no_proxy()
             .tls_built_in_root_certs(false)
             .add_root_certificate(reqwest::Certificate::from_pem(ca.pem().as_bytes()).unwrap())
