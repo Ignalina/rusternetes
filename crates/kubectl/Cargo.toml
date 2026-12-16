@@ -9,8 +9,13 @@ license.workspace = true
 name = "kubectl"
 path = "src/main.rs"
 
+[features]
+default = ["aws-lc"]
+aws-lc = ["rusternetes-common/aws-lc"]
+rustcrypto = ["rusternetes-common/rustcrypto"]
+
 [dependencies]
-rusternetes-common = { path = "../common" }
+rusternetes-common = { path = "../common", default-features = false }
 tokio = { workspace = true, features = ["full", "io-util", "io-std"] }
 serde.workspace = true
 serde_json.workspace = true
@@ -19,7 +24,7 @@ anyhow.workspace = true
 clap.workspace = true
 chrono.workspace = true
 tabled = "0.22"
-reqwest = { version = "0.12", features = ["json", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["charset", "http2", "json", "stream", "rustls-tls-native-roots-no-provider"] }
 tokio-tungstenite = "0.21"
 futures = "0.3"
 bytes = "1.5"

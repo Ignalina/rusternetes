@@ -6,7 +6,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
-rusternetes-common = { path = "../common" }
+rusternetes-common = { path = "../common", default-features = false }
 
 tokio = { workspace = true }
 anyhow = { workspace = true }
@@ -25,7 +25,9 @@ aws-sdk-ec2 = { workspace = true, optional = true }
 serial_test = { workspace = true }
 
 [features]
-default = []
+default = ["aws-lc"]
+aws-lc = ["rusternetes-common/aws-lc"]
+rustcrypto = ["rusternetes-common/rustcrypto"]
 aws = ["dep:aws-config", "dep:aws-sdk-elasticloadbalancingv2", "dep:aws-sdk-ec2"]
 gcp = []
 azure = []

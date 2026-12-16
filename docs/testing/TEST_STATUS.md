@@ -818,47 +818,47 @@ assert_eq!(owner_refs[0].controller, Some(true));
 ### All Tests
 
 ```bash
-cargo test --no-default-features
+cargo test --no-default-features --features aws-lc
 ```
 
 ### Specific Test Suite
 
 ```bash
 # Controller integration tests
-cargo test --test hpa_controller_test --no-default-features
-cargo test --test vpa_controller_test --no-default-features
-cargo test --test replicaset_controller_test --no-default-features
-cargo test --test endpoints_controller_test --no-default-features
-cargo test --test endpointslice_controller_test --no-default-features
-cargo test --test daemonset_controller_test --no-default-features
-cargo test --test job_controller_test --no-default-features
-cargo test --test cronjob_controller_test --no-default-features
-cargo test --test statefulset_controller_test --no-default-features
+cargo test --test hpa_controller_test --no-default-features --features aws-lc
+cargo test --test vpa_controller_test --no-default-features --features aws-lc
+cargo test --test replicaset_controller_test --no-default-features --features aws-lc
+cargo test --test endpoints_controller_test --no-default-features --features aws-lc
+cargo test --test endpointslice_controller_test --no-default-features --features aws-lc
+cargo test --test daemonset_controller_test --no-default-features --features aws-lc
+cargo test --test job_controller_test --no-default-features --features aws-lc
+cargo test --test cronjob_controller_test --no-default-features --features aws-lc
+cargo test --test statefulset_controller_test --no-default-features --features aws-lc
 
 # Scheduler tests
-cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features
+cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features --features aws-lc
 
 # E2E workflow tests
-cargo test --test e2e_workflow_test --no-default-features
+cargo test --test e2e_workflow_test --no-default-features --features aws-lc
 
 # CNI tests
-cargo test --test cni_integration_test --no-default-features
-cargo test --test init_containers_test --no-default-features
+cargo test --test cni_integration_test --no-default-features --features aws-lc
+cargo test --test init_containers_test --no-default-features --features aws-lc
 
 # DNS tests
-cargo test -p rusternetes-dns-server --test dns_integration_test --no-default-features
+cargo test -p rusternetes-dns-server --test dns_integration_test --no-default-features --features aws-lc
 ```
 
 ### Unit Tests Only
 
 ```bash
-cargo test --lib --no-default-features
+cargo test --lib --no-default-features --features aws-lc
 ```
 
 ### With Output
 
 ```bash
-cargo test --test <test_name> --no-default-features -- --nocapture
+cargo test --test <test_name> --no-default-features --features aws-lc -- --nocapture
 ```
 
 ---
@@ -925,7 +925,7 @@ cargo fmt --check
 cargo clippy --tests
 
 # Clean compilation
-cargo test --no-default-features 2>&1 | grep -E "^error" | wc -l
+cargo test --no-default-features --features aws-lc 2>&1 | grep -E "^error" | wc -l
 # Output: 0
 ```
 
