@@ -127,7 +127,7 @@ impl YoukiBackend {
             inner: Arc::new(Inner {
                 images: ImageStore::new(cfg.root.clone()),
                 cfg,
-                http: reqwest::Client::builder()
+                http: rusternetes_common::tls::http_client_builder()
                     .user_agent("rusternetes-kubelet")
                     .build()?,
             }),

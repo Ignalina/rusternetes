@@ -53,7 +53,7 @@ impl AdmissionWebhookClient {
     /// Create a new admission webhook client
     pub fn new() -> Self {
         Self {
-            http_client: reqwest::Client::builder()
+            http_client: rusternetes_common::tls::http_client_builder()
                 .timeout(Duration::from_secs(30))
                 .build()
                 .expect("Failed to create HTTP client"),
@@ -201,7 +201,7 @@ impl AdmissionWebhookClient {
         let url_with_timeout = format!("{}?timeout={}s", url, timeout.as_secs());
         let url = &url_with_timeout;
 
-        let mut builder = reqwest::Client::builder()
+        let mut builder = rusternetes_common::tls::http_client_builder()
             .timeout(timeout)
             .connect_timeout(Duration::from_secs(2));
 

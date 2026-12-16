@@ -613,7 +613,7 @@ pub async fn forward_to_aggregator(
     request_headers: &HeaderMap,
     body_bytes: Vec<u8>,
 ) -> Response {
-    let mut client_builder = reqwest::Client::builder()
+    let mut client_builder = rusternetes_common::tls::http_client_builder()
         // The front-proxy identity is PEM, which reqwest only supports with rustls.
         .use_rustls_tls()
         .timeout(std::time::Duration::from_secs(30))

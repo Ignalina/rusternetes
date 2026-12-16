@@ -219,7 +219,7 @@ mod tests {
     async fn pulls_busybox_from_docker_hub() {
         let root = tempfile::tempdir().unwrap();
         let store = ImageStore::new(root.path().to_path_buf());
-        let client = reqwest::Client::new();
+        let client = rusternetes_common::tls::http_client();
         let mut lines = Vec::new();
         let img = store
             .pull(&client, "busybox:1.36", &mut |l| lines.push(l))

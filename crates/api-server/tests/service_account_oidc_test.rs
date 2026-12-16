@@ -67,7 +67,7 @@ async fn bearer_only_https_client_discovers_and_verifies_service_account_token()
             .serve(router.into_make_service()),
     );
     let client_builder = || {
-        reqwest::Client::builder()
+        rusternetes_common::tls::http_client_builder()
             .use_rustls_tls()
             .no_proxy()
             .timeout(Duration::from_secs(5))
@@ -265,7 +265,7 @@ async fn bound_token_request_populates_pod_and_node_claims_for_token_review() {
             .serve(router.into_make_service()),
     );
 
-    let mtls_client = reqwest::Client::builder()
+    let mtls_client = rusternetes_common::tls::http_client_builder()
         .use_rustls_tls()
         .no_proxy()
         .timeout(Duration::from_secs(5))

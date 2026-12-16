@@ -165,7 +165,7 @@ impl WebhookAuditBackend {
         info!("Audit webhook enabled: sending to {}", url);
         Self {
             url,
-            client: reqwest::Client::new(),
+            client: crate::tls::http_client(),
         }
     }
 }

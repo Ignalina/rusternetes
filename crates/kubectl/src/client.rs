@@ -44,12 +44,12 @@ impl ApiClient {
         token: Option<String>,
     ) -> Result<Self> {
         let client = if insecure_skip_tls_verify {
-            Client::builder()
+            rusternetes_common::tls::http_client_builder()
                 .danger_accept_invalid_certs(true)
                 .build()
                 .context("Failed to build HTTP client")?
         } else {
-            Client::new()
+            rusternetes_common::tls::http_client()
         };
 
         Ok(Self {

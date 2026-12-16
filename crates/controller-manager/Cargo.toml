@@ -37,6 +37,7 @@ pem.workspace = true
 base64.workspace = true
 
 [dev-dependencies]
+rcgen = { workspace = true, features = ["crypto", "ring"] }
 async-trait = { workspace = true }
 tempfile = "3"
 

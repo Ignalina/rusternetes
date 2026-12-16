@@ -1,3 +1,4 @@
+use crate::keys::{self, KeyPair};
 use anyhow::{Context, Result};
 use rcgen::{CertificateParams, DistinguishedName, DnType, Ia5String, SanType};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -7,13 +8,28 @@ use std::sync::Arc;
 // Install the default crypto provider on module load
 fn install_crypto_provider() {
     use rustls::crypto::CryptoProvider;
-    let _ = CryptoProvider::install_default(rustls::crypto::aws_lc_rs::default_provider());
+    #[cfg(not(rustcrypto))]
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
+    #[cfg(rustcrypto)]
+    let provider = rustls_rustcrypto::provider();
+    let _ = CryptoProvider::install_default(provider);
 }
 
 // Call it immediately when the module is loaded
 static CRYPTO_INIT: std::sync::Once = std::sync::Once::new();
 fn ensure_crypto_provider() {
     CRYPTO_INIT.call_once(install_crypto_provider);
+}
+
+/// Every HTTP client starts here, so it has the crypto provider of this build.
+pub fn http_client_builder() -> reqwest::ClientBuilder {
+    ensure_crypto_provider();
+    reqwest::Client::builder()
+}
+
+/// `reqwest::Client::new`, through [`http_client_builder`].
+pub fn http_client() -> reqwest::Client {
+    http_client_builder().build().expect("build an HTTP client")
 }
 
 /// TLS certificate configuration
@@ -58,7 +74,8 @@ impl TlsConfig {
         }
 
         // Generate certificate
-        let key_pair = rcgen::KeyPair::generate()?;
+        let key_pair = KeyPair::generate()?;
+        keys::identify(&mut params, &key_pair);
         let cert = params.self_signed(&key_pair)?;
         let cert_pem = cert.pem();
         let key_pem = key_pair.serialize_pem();
@@ -170,7 +187,8 @@ impl FrontProxyIdentity {
             .push(DnType::CommonName, "Rusternetes front-proxy CA");
         ca.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));
         ca.key_usages = vec![rcgen::KeyUsagePurpose::KeyCertSign];
-        let ca_key = rcgen::KeyPair::generate()?;
+        let ca_key = KeyPair::generate()?;
+        keys::identify(&mut ca, &ca_key);
         let ca = ca.self_signed(&ca_key)?;
 
         let mut client = CertificateParams::default();
@@ -180,7 +198,8 @@ impl FrontProxyIdentity {
             .push(DnType::CommonName, Self::COMMON_NAME);
         client.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
         client.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ClientAuth];
-        let client_key = rcgen::KeyPair::generate()?;
+        let client_key = KeyPair::generate()?;
+        keys::identify(&mut client, &client_key);
         let client = client.signed_by(&client_key, &ca, &ca_key)?;
 
         Ok(Self {

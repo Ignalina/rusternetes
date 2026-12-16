@@ -1186,7 +1186,7 @@ mod tests {
             .signed_by(&admin_key, &ca_cert, &ca_key)
             .unwrap();
         let identity_pem = format!("{}\n{}", admin_cert.pem(), admin_key.serialize_pem());
-        let client = reqwest::Client::builder()
+        let client = rusternetes_common::tls::http_client_builder()
             .use_rustls_tls()
             .no_proxy()
             .timeout(Duration::from_secs(5))

@@ -63,7 +63,7 @@ async fn etcd_post(
 }
 
 async fn etcd_range(options: &Options) -> Result<(reqwest::Client, String, Vec<EtcdEntry>)> {
-    let client = reqwest::Client::builder()
+    let client = rusternetes_common::tls::http_client_builder()
         .timeout(Duration::from_secs(30))
         .build()?;
     let args = json!({
