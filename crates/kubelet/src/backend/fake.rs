@@ -29,6 +29,8 @@ pub(crate) struct FakeState {
     pub calls: Vec<String>,
     pub image_ids: BTreeMap<String, String>,
     pub pulls: Vec<String>,
+    /// Images whose pull fails (as a registry refusal).
+    pub failing_pulls: Vec<String>,
     next_id: u64,
 }
 
@@ -119,6 +121,33 @@ impl ContainerBackend for FakeBackend {
         self.identity.starts_with("cri-o://")
     }
 
+    fn joins_kubelet_netns(&self) -> bool {
+        self.identity.starts_with("youki://")
+    }
+
+    fn memory_volumes_on_node(&self) -> bool {
+        self.identity.starts_with("youki://")
+    }
+
+    fn mount_memory_volume(&self, dir: &std::path::Path, size_limit: Option<u64>) -> Result<()> {
+        let size = size_limit.map(|s| format!(" size={s}")).unwrap_or_default();
+        self.state
+            .lock()
+            .unwrap()
+            .calls
+            .push(format!("mount-memory {}{size}", dir.display()));
+        Ok(())
+    }
+
+    fn unmount_memory_volumes(&self, pod_dir: &std::path::Path) -> Result<()> {
+        self.state
+            .lock()
+            .unwrap()
+            .calls
+            .push(format!("unmount-memory {}", pod_dir.display()));
+        Ok(())
+    }
+
     async fn version_identity(&self) -> Result<String> {
         Ok(self.identity.clone())
     }
@@ -131,7 +160,17 @@ impl ContainerBackend for FakeBackend {
     }
 
     fn pull_image<'a>(&'a self, image: &'a str) -> BackendStream<'a, PullProgress> {
-        self.state.lock().unwrap().pulls.push(image.into());
+        let mut st = self.state.lock().unwrap();
+        st.pulls.push(image.into());
+        if st.failing_pulls.iter().any(|f| f == image) {
+            return futures::stream::once(async move {
+                Ok(PullProgress {
+                    error: Some(format!("registry returned 404 Not Found for {image}")),
+                    ..Default::default()
+                })
+            })
+            .boxed();
+        }
         futures::stream::empty().boxed()
     }
 
