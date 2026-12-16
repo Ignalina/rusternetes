@@ -53,12 +53,12 @@ pub async fn bind_listener(config: &ProxyConfig) -> Result<TcpListener> {
 /// Accept connections on the listener and proxy them to the API server.
 async fn serve(listener: TcpListener, config: ProxyConfig) -> Result<()> {
     let client = if config.skip_tls_verify {
-        reqwest::Client::builder()
+        rusternetes_common::tls::http_client_builder()
             .danger_accept_invalid_certs(true)
             .build()
             .context("Failed to build HTTP client")?
     } else {
-        reqwest::Client::new()
+        rusternetes_common::tls::http_client()
     };
 
     let state = Arc::new(ProxyState {

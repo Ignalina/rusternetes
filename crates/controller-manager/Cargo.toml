@@ -14,9 +14,9 @@ name = "controller-manager"
 path = "src/main.rs"
 
 [dependencies]
-rusternetes-common = { path = "../common" }
-rusternetes-storage = { path = "../storage" }
-rusternetes-cloud-providers = { path = "../cloud-providers", optional = true }
+rusternetes-common = { path = "../common", default-features = false }
+rusternetes-storage = { path = "../storage", default-features = false }
+rusternetes-cloud-providers = { path = "../cloud-providers", default-features = false, optional = true }
 tokio.workspace = true
 fnv = "1.0"
 serde.workspace = true
@@ -32,16 +32,18 @@ cron = "0.17"
 sha2 = "0.11"
 rand = "0.10"
 jsonwebtoken.workspace = true
-rcgen.workspace = true
 pem.workspace = true
 base64.workspace = true
 
 [dev-dependencies]
+rcgen = { workspace = true, features = ["crypto", "ring"] }
 async-trait = { workspace = true }
 tempfile = "3"
 
 [features]
-default = []
+default = ["aws-lc"]
+aws-lc = ["rusternetes-common/aws-lc"]
+rustcrypto = ["rusternetes-common/rustcrypto"]
 sqlite = ["rusternetes-storage/sqlite"]
 redis = ["rusternetes-storage/redis"]
 redb = ["rusternetes-storage/redb"]

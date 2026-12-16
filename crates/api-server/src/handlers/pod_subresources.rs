@@ -569,7 +569,7 @@ async fn get_node_container_logs(
     if let Some(t) = query.tail_lines {
         url.push_str(&format!("?tailLines={}", t));
     }
-    let resp = reqwest::Client::builder()
+    let resp = rusternetes_common::tls::http_client_builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()?
         .get(&url)

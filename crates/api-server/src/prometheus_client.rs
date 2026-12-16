@@ -39,8 +39,8 @@ impl PrometheusClient {
     /// * `prometheus_url` - URL of the Prometheus server (e.g., "http://localhost:9090")
     pub fn new(prometheus_url: impl Into<String>) -> Result<Self> {
         let url = prometheus_url.into();
-        let client =
-            Client::try_from(url.as_str()).context("Failed to create Prometheus client")?;
+        let client = Client::from(rusternetes_common::tls::http_client(), &url)
+            .context("Failed to create Prometheus client")?;
 
         Ok(Self {
             client,

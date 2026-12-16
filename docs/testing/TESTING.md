@@ -17,28 +17,28 @@ Run the basic cluster health test:
 ### Run All Tests
 
 ```bash
-cargo test --no-default-features
+cargo test --no-default-features --features aws-lc
 ```
 
 ### Run Specific Test Suites
 
 ```bash
 # Controller integration tests (42 tests)
-cargo test --test hpa_controller_test --no-default-features
-cargo test --test vpa_controller_test --no-default-features
-cargo test --test replicaset_controller_test --no-default-features
-cargo test --test endpoints_controller_test --no-default-features
-cargo test --test endpointslice_controller_test --no-default-features
+cargo test --test hpa_controller_test --no-default-features --features aws-lc
+cargo test --test vpa_controller_test --no-default-features --features aws-lc
+cargo test --test replicaset_controller_test --no-default-features --features aws-lc
+cargo test --test endpoints_controller_test --no-default-features --features aws-lc
+cargo test --test endpointslice_controller_test --no-default-features --features aws-lc
 
 # Scheduler tests (19 tests)
-cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features
+cargo test -p rusternetes-scheduler --test scheduler_test --no-default-features --features aws-lc
 
 # E2E workflow tests (4 tests)
-cargo test --test e2e_workflow_test --no-default-features
+cargo test --test e2e_workflow_test --no-default-features --features aws-lc
 
 # CNI and init container tests (16 tests)
-cargo test --test cni_integration_test --no-default-features
-cargo test --test init_containers_test --no-default-features
+cargo test --test cni_integration_test --no-default-features --features aws-lc
+cargo test --test init_containers_test --no-default-features --features aws-lc
 ```
 
 **Current Status**: 469+ passing tests with ~75% coverage

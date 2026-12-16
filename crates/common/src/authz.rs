@@ -713,14 +713,14 @@ impl WebhookAuthorizer {
                 crate::error::Error::Internal(format!("Failed to parse CA certificate: {}", e))
             })?;
 
-            reqwest::Client::builder()
+            crate::tls::http_client_builder()
                 .add_root_certificate(cert)
                 .build()
                 .map_err(|e| {
                     crate::error::Error::Internal(format!("Failed to create HTTP client: {}", e))
                 })?
         } else {
-            reqwest::Client::new()
+            crate::tls::http_client()
         };
 
         Ok(Self {

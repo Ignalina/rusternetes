@@ -106,7 +106,7 @@ impl ConversionWebhookClient {
     /// Create a new conversion webhook client
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::builder()
+            client: rusternetes_common::tls::http_client_builder()
                 .timeout(Duration::from_secs(10))
                 .build()
                 .expect("Failed to create HTTP client"),
@@ -169,7 +169,7 @@ impl ConversionWebhookClient {
             url, crd.metadata.name, desired_version
         );
 
-        let mut builder = reqwest::Client::builder()
+        let mut builder = rusternetes_common::tls::http_client_builder()
             .timeout(Duration::from_secs(10))
             .connect_timeout(Duration::from_secs(2));
 

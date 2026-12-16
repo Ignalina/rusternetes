@@ -14,14 +14,16 @@ name = "scheduler"
 path = "src/main.rs"
 
 [features]
-default = []
+default = ["aws-lc"]
+aws-lc = ["rusternetes-common/aws-lc"]
+rustcrypto = ["rusternetes-common/rustcrypto"]
 sqlite = ["rusternetes-storage/sqlite"]
 redis = ["rusternetes-storage/redis"]
 redb = ["rusternetes-storage/redb"]
 
 [dependencies]
-rusternetes-common = { path = "../common" }
-rusternetes-storage = { path = "../storage" }
+rusternetes-common = { path = "../common", default-features = false }
+rusternetes-storage = { path = "../storage", default-features = false }
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
