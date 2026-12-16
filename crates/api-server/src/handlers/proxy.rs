@@ -546,7 +546,7 @@ fn get_proxy_client() -> &'static reqwest::Client {
     use std::sync::OnceLock;
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
+        rusternetes_common::tls::http_client_builder()
             .danger_accept_invalid_certs(true) // For kubelet self-signed certs
             .timeout(std::time::Duration::from_secs(30))
             .connect_timeout(std::time::Duration::from_secs(2))
