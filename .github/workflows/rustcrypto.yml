@@ -1,0 +1,31 @@
+name: RustCrypto
+
+on:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  rustcrypto:
+    name: all tests, --features rustcrypto
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: git clone --depth 1 https://github.com/calfonso/rhino.git ../rhino
+      - run: |
+          rustup update --no-self-update stable
+          rustup component add --toolchain stable clippy
+          rustup default stable
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libseccomp-dev
+      - uses: taiki-e/install-action@v2.91.0
+        with:
+          tool: nextest
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: "v1-rustcrypto"
+      - run: cargo nextest run --workspace --features rustcrypto --locked --no-fail-fast
+      - run: cargo nextest run -p rusternetes-kubelet --features youki,rustcrypto --locked --no-fail-fast
+      - run: cargo build -p rusternetes --no-default-features --locked
+      - run: cargo clippy --workspace --all-targets --features rustcrypto --locked
