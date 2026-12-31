@@ -42,8 +42,12 @@ redb = [
 youki = ["rusternetes-kubelet/youki"]
 # EXPERIMENTAL, NOT FOR PRODUCTION: see rusternetes-common.
 rustcrypto = ["rusternetes-common/rustcrypto", "rusternetes-kubelet/rustcrypto"]
+# On reyra instead of a C library, all crypto in Rust. It takes a build with
+# `--cfg no_c_crypto`, reyra's std and its link.
+reyra = ["dep:reyra", "rustcrypto"]
 
 [dependencies]
+reyra = { workspace = true, optional = true }
 rusternetes-api-server = { path = "../api-server" }
 rusternetes-scheduler = { path = "../scheduler" }
 rusternetes-controller-manager = { path = "../controller-manager" }

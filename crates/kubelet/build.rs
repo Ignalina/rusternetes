@@ -1,4 +1,8 @@
 fn main() {
+    // reyra brings the program's start: no C library's start files are linked.
+    if std::env::var_os("CARGO_FEATURE_REYRA").is_some() {
+        println!("cargo:rustc-link-arg-bins=-nostartfiles");
+    }
     // CSI spec v1.13.0 (github.com/container-storage-interface/spec, Apache-2.0,
     // see proto/csi/LICENSE) and the kubelet plugin registration API v1
     // (k8s.io/kubelet pkg/apis/pluginregistration/v1, Apache-2.0).

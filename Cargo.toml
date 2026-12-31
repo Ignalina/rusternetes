@@ -48,6 +48,8 @@ tonic = "0.12" # gRPC
 prost = "0.13"
 prost-types = "0.13"
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem"] } # JWT token generation and validation
+# The runtime without a C library (feature `reyra`), at the one commit all of ours take.
+reyra = { git = "https://git.gunnar.rs/nordisk/reyra", rev = "e5208254aafb3d086acd20a8d1e59fad974a6a66", features = ["extra-syscalls", "experimental-relocate"] }
 # rusternetes-common adds the crypto of jsonwebtoken, rustls, rcgen and reqwest.
 rustls = { version = "0.23", default-features = false, features = ["logging", "std", "tls12"] } # TLS support
 tokio-rustls = "0.26" # Tokio integration for rustls

@@ -27,8 +27,12 @@ redb = ["rusternetes-storage/redb"]
 youki = ["dep:libcontainer", "dep:oci-spec", "dep:nix", "dep:oci-image", "dep:oci-image-store"]
 # EXPERIMENTAL, NOT FOR PRODUCTION: see rusternetes-common.
 rustcrypto = ["rusternetes-common/rustcrypto"]
+# On reyra instead of a C library, all crypto in Rust. It takes a build with
+# `--cfg no_c_crypto`, reyra's std and its link.
+reyra = ["dep:reyra", "rustcrypto"]
 
 [dependencies]
+reyra = { workspace = true, optional = true }
 rusternetes-common = { path = "../common" }
 rusternetes-storage = { path = "../storage" }
 tokio.workspace = true

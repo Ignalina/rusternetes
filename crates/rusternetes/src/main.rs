@@ -8,6 +8,9 @@
 //!   rusternetes --data-dir /var/lib/rusternetes.db # custom path
 //!   rusternetes --etcd-servers http://etcd:2379    # use etcd instead
 
+#[cfg(feature = "reyra")]
+extern crate reyra;
+
 use anyhow::{ensure, Result};
 use clap::Parser;
 use rusternetes_kubelet::backend::{CriBackend, RuntimeKind};
