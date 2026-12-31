@@ -7,7 +7,7 @@ use rusternetes_common::Error;
 use rusternetes_storage::Storage;
 use rusternetes_storage::StorageBackend;
 use std::sync::Arc;
-use tracing::{info, warn};
+use tracing::info;
 
 /// Select the root CA PEM to publish into `kube-root-ca.crt` ConfigMaps.
 ///
@@ -126,31 +126,28 @@ async fn seed_priority_classes(storage: &impl Storage) -> rusternetes_common::Re
 /// Get the API server's IP address from the network interface
 /// This discovers the container's IP on the Docker/Podman network
 fn get_api_server_ip() -> Result<String> {
-    // Try to get IP from network interfaces
-    // Look for non-loopback IPv4 addresses
-    let interfaces = match get_if_addrs::get_if_addrs() {
-        Ok(addrs) => addrs,
-        Err(e) => {
-            warn!("Failed to get network interfaces: {}", e);
-            return Err(anyhow::anyhow!("Failed to get network interfaces: {}", e));
-        }
-    };
+    let ip = ipv4_addresses()
+        .context("Failed to get network interfaces")?
+        .into_iter()
+        .find(|ip| !ip.is_loopback())
+        .context("No non-loopback IPv4 address found")?;
+    info!("Discovered API server IP: {ip}");
+    Ok(ip.to_string())
+}
 
-    // Find the first non-loopback IPv4 address
-    for iface in interfaces {
-        if !iface.is_loopback() {
-            if let get_if_addrs::IfAddr::V4(addr) = iface.addr {
-                let ip = addr.ip.to_string();
-                info!(
-                    "Discovered API server IP: {} (interface: {})",
-                    ip, iface.name
-                );
-                return Ok(ip);
-            }
-        }
-    }
+#[cfg(target_os = "linux")]
+use rusternetes_common::host::ipv4_addresses;
 
-    Err(anyhow::anyhow!("No non-loopback IPv4 address found"))
+#[cfg(not(target_os = "linux"))]
+fn ipv4_addresses() -> std::io::Result<Vec<std::net::Ipv4Addr>> {
+    let interfaces = get_if_addrs::get_if_addrs()?;
+    Ok(interfaces
+        .into_iter()
+        .filter_map(|interface| match interface.addr {
+            get_if_addrs::IfAddr::V4(addr) => Some(addr.ip),
+            get_if_addrs::IfAddr::V6(_) => None,
+        })
+        .collect())
 }
 
 pub const KUBERNETES_SERVICE_IP: &str = "10.96.0.1";

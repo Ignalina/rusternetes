@@ -9,6 +9,8 @@ pub mod deletion;
 pub mod encryption;
 pub mod error;
 pub mod field_selector;
+#[cfg(target_os = "linux")]
+pub mod host;
 pub mod keys;
 pub mod kubernetes_version;
 pub mod label_selector;

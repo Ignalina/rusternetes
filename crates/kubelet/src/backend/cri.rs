@@ -206,7 +206,7 @@ impl CriBackend {
             let status = self.container_status(id).await?;
             let path = nonempty(status.log_path).context("CRI returned no log path")?;
             let file = tokio::fs::File::open(&path).await.with_context(|| format!("Open CRI log {path}"))?;
-            let mut lines = BufReader::new(file).split(b'\n');
+            let mut file = BufReader::new(file);
             let tail = match options.tail.as_str() {
                 "" | "all" => None,
                 count => Some(count.parse::<usize>().context("Invalid CRI log tail count")?),
@@ -214,7 +214,7 @@ impl CriBackend {
             let mut trailing = VecDeque::new();
             let mut pending = [Vec::new(), Vec::new()];
             loop {
-                let segment = lines.next_segment().await?;
+                let segment = next_line(&mut file).await?;
                 let record = match segment {
                     Some(line) => log_record(&line, &options, timestamps, &mut pending),
                     None if !pending[0].is_empty() => Some(LogOutput::StdOut { message: std::mem::take(&mut pending[0]) }),
@@ -1249,6 +1249,24 @@ fn bind_mount(host_path: &str, container_path: &str) -> Result<p::Mount> {
         host_path,
         ..Default::default()
     })
+}
+
+/// The next line, without its end; `AsyncBufReadExt` does it with C's memchr.
+async fn next_line(file: &mut BufReader<tokio::fs::File>) -> std::io::Result<Option<Vec<u8>>> {
+    let mut line = Vec::new();
+    loop {
+        let read = file.fill_buf().await?;
+        if read.is_empty() {
+            return Ok((!line.is_empty()).then_some(line));
+        }
+        let end = read.iter().position(|b| *b == b'\n');
+        line.extend_from_slice(&read[..end.unwrap_or(read.len())]);
+        let used = end.map_or(read.len(), |end| end + 1);
+        file.consume(used);
+        if end.is_some() {
+            return Ok(Some(line));
+        }
+    }
 }
 
 fn log_record(

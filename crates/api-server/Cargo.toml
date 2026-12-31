@@ -54,7 +54,6 @@ indexmap = "2.14"
 tokio-tungstenite = "0.21"
 bollard.workspace = true
 bytes = "1.5"
-get_if_addrs = "0.5"
 prometheus-http-query = { version = "0.8", default-features = false }
 url = "2.5.8"
 cel.workspace = true
@@ -64,6 +63,9 @@ prost-types = "0.13"
 
 [build-dependencies]
 prost-build = "0.13"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+get_if_addrs = "0.5"
 
 [dev-dependencies]
 jsonwebtoken.workspace = true

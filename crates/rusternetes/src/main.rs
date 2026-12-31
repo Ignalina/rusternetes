@@ -207,6 +207,15 @@ struct Args {
 
 fn main() -> Result<()> {
     rusternetes_common::tls::ensure_crypto_provider();
+    // reyra takes a signal's handler only while the program has one thread;
+    // tokio keeps it for the runtime below.
+    #[cfg(feature = "reyra")]
+    tokio::runtime::Builder::new_current_thread()
+        .enable_io()
+        .build()?
+        .block_on(async {
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt()).map(drop)
+        })?;
     // Built by hand rather than with `#[tokio::main]` so the worker threads get
     // a stack large enough for the kubelet's pod sync path — see
     // `worker_stack_size`. Everything else matches what the macro expands to.

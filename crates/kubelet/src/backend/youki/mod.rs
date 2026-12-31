@@ -25,6 +25,7 @@ pub mod shim;
 pub mod spec;
 
 use std::fs;
+use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -34,7 +35,6 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use libcontainer::container::{Container, ContainerStatus};
 use serde::{Deserialize, Serialize};
-use tokio::io::AsyncBufReadExt;
 
 use super::types::*;
 use super::ContainerBackend;
@@ -531,12 +531,9 @@ fn netns_ipv4(path: &str) -> Option<String> {
     std::thread::spawn(move || -> Option<String> {
         let f = fs::File::open(&path).ok()?;
         nix::sched::setns(f, nix::sched::CloneFlags::CLONE_NEWNET).ok()?;
-        nix::ifaddrs::getifaddrs().ok()?.find_map(|ifa| {
-            let addr = ifa.address?;
-            let v4 = addr.as_sockaddr_in()?;
-            let ip = v4.ip();
-            (!ip.is_loopback()).then(|| ip.to_string())
-        })
+        let addresses = rusternetes_common::host::ipv4_addresses().ok()?;
+        let ip = addresses.into_iter().find(|ip| !ip.is_loopback())?;
+        Some(ip.to_string())
     })
     .join()
     .ok()
@@ -736,7 +733,8 @@ impl ContainerBackend for YoukiBackend {
             .await?;
         let cfg = &self.inner.cfg;
         let shim_log = fs::File::create(dir.join("shim.log"))?;
-        let spawned = tokio::process::Command::new(&cfg.shim)
+        let mut create = std::process::Command::new(&cfg.shim);
+        create
             .arg("create")
             .arg(&cfg.state_root)
             .arg(name)
@@ -745,22 +743,29 @@ impl ContainerBackend for YoukiBackend {
             .arg(dir.join("exit.json"))
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
-            .stderr(shim_log)
-            .spawn();
-        let mut child = match spawned {
-            Ok(child) => child,
+            .stderr(shim_log);
+        // The shim answers with one line.
+        let spawned = tokio::task::spawn_blocking(move || {
+            let mut child = create.spawn()?;
+            let mut line = String::new();
+            if let Some(out) = child.stdout.take() {
+                let _ = std::io::BufReader::new(out).read_line(&mut line);
+            }
+            if !line.starts_with("ok ") {
+                let _ = child.wait();
+            }
+            Ok::<_, std::io::Error>((child, line))
+        })
+        .await?;
+        let (mut child, line) = match spawned {
+            Ok(answered) => answered,
             Err(e) => {
                 let inner = self.inner.clone();
                 tokio::task::spawn_blocking(move || inner.cleanup_dir(&dir)).await?;
                 return Err(e).with_context(|| format!("starting {}", cfg.shim.display()));
             }
         };
-        let mut line = String::new();
-        if let Some(out) = child.stdout.take() {
-            let _ = tokio::io::BufReader::new(out).read_line(&mut line).await;
-        }
         if !line.starts_with("ok ") {
-            let _ = child.wait().await;
             let log = fs::read_to_string(dir.join("shim.log")).unwrap_or_default();
             let n = name.to_string();
             let _ = self.blocking(move |i| i.remove(&n, true)).await;
@@ -773,7 +778,9 @@ impl ContainerBackend for YoukiBackend {
         }
         // The shim stays alive as the container's parent; reap it when it exits.
         tokio::spawn(async move {
-            let _ = child.wait().await;
+            while let Ok(None) = child.try_wait() {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
         });
         Ok(meta.id)
     }
@@ -955,7 +962,7 @@ impl ContainerBackend for YoukiBackend {
             bail!("No such exec instance: {}", exec_id);
         }
         let cfg = &self.inner.cfg;
-        let mut child = tokio::process::Command::new(&cfg.shim)
+        let mut child = std::process::Command::new(&cfg.shim)
             .arg("exec")
             .arg(&cfg.state_root)
             .arg(name)
@@ -970,7 +977,7 @@ impl ContainerBackend for YoukiBackend {
             .with_context(|| format!("starting {}", cfg.shim.display()))?;
         let (out, err) = (file("out"), file("err"));
         let output = futures::stream::once(async move {
-            let _ = child.wait().await;
+            let _ = tokio::task::spawn_blocking(move || child.wait()).await;
             let mut chunks = Vec::new();
             if let Ok(m) = tokio::fs::read(&out).await {
                 if !m.is_empty() {

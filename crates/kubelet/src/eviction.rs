@@ -553,7 +553,21 @@ pub fn get_node_stats() -> NodeStats {
     // Get disk stats for container/volume storage filesystem.
     // On OSTree/bootc systems (e.g. Fedora CoreOS), `/` is a tiny read-only
     // composefs mount (0 free bytes) while `/var` holds writable storage.
+    #[cfg(target_os = "linux")]
+    let disks = rusternetes_common::host::disks();
+    #[cfg(target_os = "linux")]
+    let disk_candidates: Vec<DiskCandidate<'_>> = disks
+        .iter()
+        .map(|d| DiskCandidate {
+            mount_point: &d.mount_point,
+            available_space: d.available_space,
+            total_space: d.total_space,
+            is_read_only: d.is_read_only,
+        })
+        .collect();
+    #[cfg(not(target_os = "linux"))]
     let disks = sysinfo::Disks::new_with_refreshed_list();
+    #[cfg(not(target_os = "linux"))]
     let disk_candidates: Vec<DiskCandidate<'_>> = disks
         .iter()
         .map(|d| DiskCandidate {
