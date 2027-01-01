@@ -37,6 +37,8 @@ redb = [
     "rusternetes-kube-proxy/redb",
     "dep:tunnr-etcd",
 ]
+# TLS with client certificates on both ends of the etcd link.
+etcd-tls = ["redb", "rusternetes-storage/etcd-tls", "tunnr-etcd/authz"]
 # Daemonless youki container backend for the embedded kubelet (Linux, root,
 # cgroup v2).
 youki = ["rusternetes-kubelet/youki"]

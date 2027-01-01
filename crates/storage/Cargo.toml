@@ -11,6 +11,8 @@ sqlite = ["dep:rhino"]
 redis = ["dep:rhino"]
 # Embedded redb store: no rhino, no external process.
 redb = ["dep:tunnr-etcd"]
+# etcd over TLS with a client certificate.
+etcd-tls = ["etcd-client/tls"]
 
 [dependencies]
 rusternetes-common = { path = "../common" }
@@ -28,3 +30,12 @@ tracing.workspace = true
 futures.workspace = true
 uuid.workspace = true
 chrono.workspace = true
+
+[dev-dependencies]
+rcgen.workspace = true
+tempfile = "3"
+tunnr-etcd = { version = "0.5.0", features = ["authz"] }
+
+[[test]]
+name = "etcd_tls"
+required-features = ["etcd-tls"]
