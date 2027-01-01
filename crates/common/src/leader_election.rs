@@ -344,42 +344,24 @@ impl LeaderElector {
 
     /// Release leadership (called on shutdown)
     async fn release_leadership(&self) -> Result<()> {
+        let mut client = self.client.lock().await;
         if !self.is_leader().await {
             return Ok(());
         }
 
         info!(identity = %self.config.identity, "Releasing leadership");
 
-        let mut client = self.client.lock().await;
-
-        // Only delete if we're the current leader
-        let txn = etcd_client::Txn::new()
-            .when(vec![Compare::value(
-                self.config.lock_key.clone(),
-                CompareOp::Equal,
-                self.config.identity.as_bytes(),
-            )])
-            .and_then(vec![TxnOp::delete(self.config.lock_key.clone(), None)])
-            .or_else(vec![]);
-
-        let txn_resp = client
-            .txn(txn)
-            .await
-            .map_err(|e| Error::Storage(format!("Failed to release leadership: {}", e)))?;
-
-        if txn_resp.succeeded() {
+        // The lock is bound to the lease and goes with it: one write, because
+        // the other control plane nodes may stop too.
+        if let Some(lease_id) = self.lease_id.lock().await.take() {
+            client
+                .lease_revoke(lease_id)
+                .await
+                .map_err(|e| Error::Storage(format!("Failed to release leadership: {}", e)))?;
             info!("Successfully released leadership");
         }
 
-        // Revoke lease
-        if let Some(lease_id) = *self.lease_id.lock().await {
-            if let Err(e) = client.lease_revoke(lease_id).await {
-                warn!(error = %e, "Failed to revoke lease");
-            }
-        }
-
         *self.state.write().await = LeaderState::Unknown;
-        *self.lease_id.lock().await = None;
 
         Ok(())
     }
