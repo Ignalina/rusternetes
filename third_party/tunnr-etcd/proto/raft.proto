@@ -1,0 +1,13 @@
+// The Raft peer link of tunnr-etcd (feature `raft`): one unary call, the
+// message kind in `kind` and its body (bincode) in `body`.
+syntax = "proto3";
+package tunnrraftpb;
+
+message Frame {
+  uint32 kind = 1;
+  bytes body = 2;
+}
+
+service Raft {
+  rpc Call(Frame) returns (Frame);
+}

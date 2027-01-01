@@ -84,3 +84,4 @@ strip = "symbols"
 # the crypto provider of rusternetes-common.
 [patch.crates-io]
 tonic = { path = "third_party/tonic" }
+tunnr-etcd = { path = "third_party/tunnr-etcd" }

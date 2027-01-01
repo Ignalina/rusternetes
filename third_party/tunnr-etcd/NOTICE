@@ -1,0 +1,8 @@
+tunnr-etcd serves the etcd v3 API. The files in proto/ are a subset of
+etcd's api/etcdserverpb/rpc.proto and api/mvccpb/kv.proto (same packages,
+services, messages and field numbers; annotations removed), and
+src/server/gen/ is generated from them.
+
+etcd: Copyright The etcd Authors, licensed under the Apache License,
+Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+https://github.com/etcd-io/etcd

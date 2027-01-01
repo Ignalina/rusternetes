@@ -313,7 +313,9 @@ fn main() -> Result<()> {
         .enable_io()
         .build()?
         .block_on(async {
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt()).map(drop)
+            use tokio::signal::unix::{signal, SignalKind};
+            signal(SignalKind::terminate())?;
+            signal(SignalKind::interrupt()).map(drop)
         })?;
     // Built by hand rather than with `#[tokio::main]` so the worker threads get
     // a stack large enough for the kubelet's pod sync path — see

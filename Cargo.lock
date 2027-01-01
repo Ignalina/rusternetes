@@ -6723,9 +6723,7 @@ dependencies = [
 
 [[package]]
 name = "tunnr-etcd"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc837b4ade631229bb70c04a71cc27d27677d28e94a6339330e3c22010765d3b"
+version = "0.5.2"
 dependencies = [
  "bincode",
  "openraft",
