@@ -267,7 +267,7 @@ struct Args {
     /// The kubelet's node server (:10250: exec, attach, logs, metrics) over
     /// mutual TLS: its serving certificate (PEM). With
     /// --kubelet-tls-key-file and --kubelet-client-ca-file it takes only
-    /// control-plane client certificates from that CA (never a node's,
+    /// client certificates from that CA in the group system:masters (not a node's,
     /// never none); plaintext is refused.
     #[arg(long)]
     kubelet_tls_cert_file: Option<String>,
