@@ -4888,6 +4888,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "tunnr-etcd",
+ "uuid",
 ]
 
 [[package]]
