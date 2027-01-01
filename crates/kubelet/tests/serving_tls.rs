@@ -1,8 +1,6 @@
-//! The node server over mutual TLS (`serving_tls`): the API server's
-//! client certificate is served; no certificate, a node's certificate, a
-//! certificate of another CA and plaintext are refused.
-
-use std::sync::Arc;
+//! The node server over mutual TLS (`serving_tls`): a client certificate of
+//! the group `system:masters` is served; no certificate, a user's, a node's,
+//! a certificate of another CA and plaintext are refused.
 
 use rcgen::{
     BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, KeyPair, SanType,
@@ -25,10 +23,11 @@ fn ca(name: &str) -> Ca {
     }
 }
 
-fn leaf(ca: &Ca, cn: &str, server: bool) -> (String, String) {
+fn leaf(ca: &Ca, cn: &str, group: &str, server: bool) -> (String, String) {
     let key = KeyPair::generate().unwrap();
     let mut p = CertificateParams::default();
     p.distinguished_name.push(DnType::CommonName, cn);
+    p.distinguished_name.push(DnType::OrganizationName, group);
     if server {
         p.subject_alt_names
             .push(SanType::IpAddress("127.0.0.1".parse().unwrap()));
@@ -44,7 +43,7 @@ fn leaf(ca: &Ca, cn: &str, server: bool) -> (String, String) {
 }
 
 async fn serve(cluster: &Ca, dir: &std::path::Path) -> std::net::SocketAddr {
-    let (c, k) = leaf(cluster, "system:node:worker", true);
+    let (c, k) = leaf(cluster, "system:node:worker", "system:nodes", true);
     std::fs::write(dir.join("node.crt"), c).unwrap();
     std::fs::write(dir.join("node.key"), k).unwrap();
     std::fs::write(dir.join("ca.crt"), cluster.cert.pem()).unwrap();
@@ -83,47 +82,41 @@ fn client(cluster: &Ca, id: Option<(String, String)>) -> reqwest::Client {
 }
 
 #[tokio::test]
-async fn only_a_control_plane_certificate_reaches_the_node_server() {
+async fn only_an_admin_certificate_reaches_the_node_server() {
     let cluster = ca("cluster CA");
     let other = ca("another CA");
     let dir = tempfile::tempdir().unwrap();
     let addr = serve(&cluster, dir.path()).await;
     let url = format!("https://{addr}/healthz");
-    let api = client(
-        &cluster,
-        Some(leaf(&cluster, "rusternetes-apiserver", false)),
-    );
-    assert_eq!(
-        api.get(&url).send().await.unwrap().text().await.unwrap(),
-        "ok"
-    );
-    assert!(
-        client(&cluster, None).get(&url).send().await.is_err(),
-        "no certificate"
-    );
-    assert!(
-        client(&cluster, Some(leaf(&cluster, "system:node:other", false)))
-            .get(&url)
-            .send()
-            .await
-            .is_err(),
-        "a node's certificate"
-    );
-    assert!(
-        client(&cluster, Some(leaf(&other, "rusternetes-apiserver", false)))
-            .get(&url)
-            .send()
-            .await
-            .is_err(),
-        "another CA"
-    );
-    let plain = reqwest::Client::new()
-        .get(format!("http://{addr}/healthz"))
-        .send()
-        .await;
-    assert!(
-        plain.map(|r| !r.status().is_success()).unwrap_or(true),
-        "plaintext"
-    );
-    let _ = Arc::new(());
+
+    let admin = leaf(&cluster, "rusternetes-apiserver", "system:masters", false);
+    let answer = client(&cluster, Some(admin)).get(&url).send().await;
+    assert_eq!(answer.unwrap().text().await.unwrap(), "ok");
+
+    let refused = [
+        ("no certificate", None),
+        (
+            "a user",
+            Some(leaf(&cluster, "system:masters", "developers", false)),
+        ),
+        (
+            "a node",
+            Some(leaf(&cluster, "system:node:other", "system:nodes", false)),
+        ),
+        (
+            "an admin of another CA",
+            Some(leaf(
+                &other,
+                "rusternetes-apiserver",
+                "system:masters",
+                false,
+            )),
+        ),
+    ];
+    for (who, id) in refused {
+        let answer = client(&cluster, id).get(&url).send().await;
+        assert!(answer.is_err(), "{who}");
+    }
+    let plain = reqwest::get(format!("http://{addr}/healthz")).await;
+    assert!(!plain.is_ok_and(|r| r.status().is_success()), "plain HTTP");
 }
