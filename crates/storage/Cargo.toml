@@ -39,3 +39,7 @@ tunnr-etcd = { version = "0.5.0", features = ["authz", "server"] }
 [[test]]
 name = "etcd_tls"
 required-features = ["etcd-tls"]
+
+[[test]]
+name = "encryption"
+required-features = ["redb"]
