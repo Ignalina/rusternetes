@@ -6532,9 +6532,9 @@ dependencies = [
 
 [[package]]
 name = "tunnr-etcd"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5672a2b9ff4fe791128fa6719b72ffb50f2333eacf2aeec6b9ba6edd122501bd"
+checksum = "ec07d7445a2355a20a36ccca2bfc98c05b3d8a48925b96aa6dd333a2f6bdbe19"
 dependencies = [
  "prost 0.13.5",
  "redb",
