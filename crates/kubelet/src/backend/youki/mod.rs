@@ -39,6 +39,8 @@ use serde::{Deserialize, Serialize};
 use tokio::io::AsyncReadExt;
 use tokio::net::unix::pipe::{Receiver, Sender};
 
+use rusternetes_common::host::without_waiting;
+
 use super::types::*;
 use super::ContainerBackend;
 use image::{ImageStore, StoredImage};
@@ -176,13 +178,13 @@ impl YoukiBackend {
     }
 }
 
-/// Chunks read from `r` as they arrive, each made a [`LogOutput`] by `wrap`.
 /// A child's end of a pipe, read as it comes.
 fn pipe_of(end: Option<impl Into<std::os::fd::OwnedFd>>) -> std::io::Result<Option<Receiver>> {
-    end.map(|end| Receiver::from_owned_fd(end.into()))
+    end.map(|end| Receiver::from_owned_fd_unchecked(without_waiting(end)?))
         .transpose()
 }
 
+/// Chunks read from `r` as they arrive, each made a [`LogOutput`] by `wrap`.
 fn read_chunks<R>(r: Option<R>, wrap: fn(Vec<u8>) -> LogOutput) -> BackendStream<'static, LogOutput>
 where
     R: tokio::io::AsyncRead + Unpin + Send + 'static,
@@ -1090,8 +1092,10 @@ impl ContainerBackend for YoukiBackend {
             .spawn()
             .with_context(|| format!("starting {}", cfg.shim.display()))?;
         let input = match child.stdin.take() {
-            Some(pipe) => Some(Box::pin(Sender::from_owned_fd(pipe.into())?)
-                as std::pin::Pin<Box<dyn tokio::io::AsyncWrite + Send>>),
+            Some(pipe) => Some(
+                Box::pin(Sender::from_owned_fd_unchecked(without_waiting(pipe)?)?)
+                    as std::pin::Pin<Box<dyn tokio::io::AsyncWrite + Send>>,
+            ),
             None => None,
         };
         let out = pipe_of(child.stdout.take())?;

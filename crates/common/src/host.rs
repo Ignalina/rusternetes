@@ -3,6 +3,7 @@
 
 use std::io;
 use std::net::Ipv4Addr;
+use std::os::fd::OwnedFd;
 use std::path::PathBuf;
 
 use rustix::net::netlink::SocketAddrNetlink;
@@ -98,6 +99,14 @@ fn u16_at(bytes: &[u8], at: usize) -> io::Result<u16> {
 fn u32_at(bytes: &[u8], at: usize) -> io::Result<u32> {
     let four = bytes.get(at..at + 4).ok_or(io::ErrorKind::InvalidData)?;
     Ok(u32::from_ne_bytes([four[0], four[1], four[2], four[3]]))
+}
+
+/// The end of a pipe, for a task that must not wait in the kernel: tokio's
+/// `from_owned_fd_unchecked` takes it, where its `from_owned_fd` asks C's fcntl.
+pub fn without_waiting(end: impl Into<OwnedFd>) -> io::Result<OwnedFd> {
+    let end = end.into();
+    rustix::io::ioctl_fionbio(&end, true)?;
+    Ok(end)
 }
 
 /// A mounted file system with room for files.
