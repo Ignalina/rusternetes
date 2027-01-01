@@ -88,9 +88,15 @@ async fn a_leader_that_leaves_is_followed_before_its_lease_is_over() {
 
     one.leave().await.unwrap();
     timeout(Duration::from_secs(5), leads(&two)).await.unwrap();
-    timeout(Duration::from_secs(5), running).await.unwrap().unwrap();
+    timeout(Duration::from_secs(5), running)
+        .await
+        .unwrap()
+        .unwrap();
     assert!(!one.is_leader().await);
 
     two.leave().await.unwrap();
-    timeout(Duration::from_secs(5), one.released()).await.unwrap().unwrap();
+    timeout(Duration::from_secs(5), one.released())
+        .await
+        .unwrap()
+        .unwrap();
 }
