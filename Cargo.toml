@@ -76,3 +76,6 @@ lto = "thin"
 codegen-units = 1
 opt-level = 3
 strip = "symbols"
+
+[patch.crates-io]
+nordisk-libcontainer = { git = "https://git.gunnar.rs/nordisk/youki.git", rev = "a02b149e71437f54e62f63db417c22b87e7d5183" }
