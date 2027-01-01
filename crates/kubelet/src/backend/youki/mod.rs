@@ -146,7 +146,8 @@ impl YoukiBackend {
 /// Chunks read from `r` as they arrive, each made a [`LogOutput`] by `wrap`.
 /// A child's end of a pipe, read as it comes.
 fn pipe_of(end: Option<impl Into<std::os::fd::OwnedFd>>) -> std::io::Result<Option<Receiver>> {
-    end.map(|end| Receiver::from_owned_fd(end.into())).transpose()
+    end.map(|end| Receiver::from_owned_fd(end.into()))
+        .transpose()
 }
 
 fn read_chunks<R>(r: Option<R>, wrap: fn(Vec<u8>) -> LogOutput) -> BackendStream<'static, LogOutput>

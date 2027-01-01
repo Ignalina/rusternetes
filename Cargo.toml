@@ -79,3 +79,8 @@ lto = "thin"
 codegen-units = 1
 opt-level = 3
 strip = "symbols"
+
+# tonic 0.12.3 as on crates.io, without tokio-rustls' feature `ring`: TLS takes
+# the crypto provider of rusternetes-common.
+[patch.crates-io]
+tonic = { path = "third_party/tonic" }
