@@ -562,7 +562,6 @@ async fn get_node_container_logs(
         container_name,
         follow
     );
-    url.push_str(&format!("?follow={}", follow));
     if let Some(t) = query.tail_lines {
         path.push_str(&format!("&tailLines={}", t));
     }
