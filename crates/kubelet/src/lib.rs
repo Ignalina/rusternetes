@@ -39,6 +39,9 @@ pub struct KubeletConfig {
     /// Serve the node server over mutual TLS, with exec and attach. `None`:
     /// plain HTTP, without them.
     pub serving_tls: Option<serving_tls::ServingTls>,
+    /// The Node's `spec.podCIDR`, for network plugins that take the pod
+    /// addresses of a node from it.
+    pub pod_cidr: Option<String>,
 }
 
 impl Default for KubeletConfig {
@@ -59,6 +62,7 @@ impl Default for KubeletConfig {
             client_cert_file: None,
             client_key_file: None,
             serving_tls: None,
+            pod_cidr: None,
         }
     }
 }
@@ -155,7 +159,8 @@ pub async fn run_with_backend(
             config.pod_prefer_cluster_dns,
             token_requester,
         )
-        .await?,
+        .await?
+        .with_pod_cidr(config.pod_cidr),
     );
     let logs_backend = k.backend();
     let serving_tls = config.serving_tls.clone();

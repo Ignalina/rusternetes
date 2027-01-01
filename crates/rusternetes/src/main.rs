@@ -292,6 +292,11 @@ struct Args {
     /// providers. For the etcd and redb backends.
     #[arg(long)]
     encryption_provider_config: Option<String>,
+
+    /// The node's range of pod addresses, registered as `spec.podCIDR` for
+    /// network plugins that allocate from it.
+    #[arg(long)]
+    pod_cidr: Option<String>,
 }
 
 fn main() -> Result<()> {
@@ -728,6 +733,7 @@ async fn run() -> Result<()> {
         client_cert_file,
         client_key_file,
         serving_tls: kubelet_serving_tls,
+        pod_cidr: args.pod_cidr,
     };
     let kubelet_handle = if on("kubelet") {
         Some(tokio::spawn(supervise_component("Kubelet", move || {
