@@ -1,0 +1,29 @@
+name: Kubelet with youki
+
+on:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  youki:
+    name: kubelet tests + clippy, --features youki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: git clone --depth 1 https://github.com/calfonso/rhino.git ../rhino
+      - run: |
+          rustup update --no-self-update stable
+          rustup component add --toolchain stable clippy
+          rustup default stable
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libseccomp-dev
+      - uses: taiki-e/install-action@v2.90.11
+        with:
+          tool: nextest
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: "v1-youki"
+      - run: cargo nextest run -p rusternetes-kubelet --features youki --locked --no-fail-fast
+      - run: cargo clippy -p rusternetes-kubelet --features youki --all-targets --locked

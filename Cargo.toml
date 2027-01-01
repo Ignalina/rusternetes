@@ -52,7 +52,7 @@ jsonwebtoken = { version = "12", default-features = false, features = ["use_pem"
 reyra = { git = "https://git.gunnar.rs/nordisk/reyra", rev = "e5208254aafb3d086acd20a8d1e59fad974a6a66", features = ["extra-syscalls", "experimental-relocate"] }
 # rusternetes-common adds the crypto of jsonwebtoken, rustls, rcgen and reqwest.
 rustls = { version = "0.23", default-features = false, features = ["logging", "std", "tls12"] } # TLS support
-tokio-rustls = "0.26" # Tokio integration for rustls
+tokio-rustls = { version = "0.26", default-features = false, features = ["logging", "tls12"] } # Tokio integration for rustls
 rcgen = { version = "0.13", default-features = false, features = ["pem"] } # Certificate generation
 prometheus = "0.14" # Prometheus metrics
 opentelemetry = "0.32" # Distributed tracing
