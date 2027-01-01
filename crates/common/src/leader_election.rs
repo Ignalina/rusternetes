@@ -177,6 +177,9 @@ impl LeaderElector {
     /// Attempt to acquire leadership
     async fn attempt_leadership(&self) -> Result<bool> {
         let mut client = self.client.lock().await;
+        if *self.shutdown.read().await {
+            return Ok(false);
+        }
 
         // Create or renew lease
         let lease_id = self.get_or_create_lease(&mut client).await?;
@@ -384,6 +387,21 @@ impl LeaderElector {
     /// Initiate shutdown
     pub async fn shutdown(&self) {
         *self.shutdown.write().await = true;
+    }
+
+    /// Leave the election now. A leader gives up the lock, so the next one
+    /// does not wait until the lease is over.
+    pub async fn leave(&self) -> Result<()> {
+        self.shutdown().await;
+        self.release_leadership().await
+    }
+
+    /// Wait until nobody holds the lock
+    pub async fn released(&self) -> Result<()> {
+        while self.get_leader().await?.is_some() {
+            sleep(Duration::from_millis(50)).await;
+        }
+        Ok(())
     }
 }
 
