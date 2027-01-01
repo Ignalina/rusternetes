@@ -27,3 +27,7 @@ jobs:
           prefix-key: "v1-youki"
       - run: cargo nextest run -p rusternetes-kubelet --features youki --locked --no-fail-fast
       - run: cargo clippy -p rusternetes-kubelet --features youki --all-targets --locked
+      - name: Real containers
+        run: |
+          cargo test -p rusternetes-kubelet --features youki --locked --test youki_backend_test --no-run
+          sudo -E env "PATH=$PATH" RUSTERNETES_YOUKI_IT=1 cargo test -p rusternetes-kubelet --features youki --locked --test youki_backend_test -- --ignored --test-threads=1
