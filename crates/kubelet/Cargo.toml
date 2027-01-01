@@ -65,7 +65,7 @@ uuid.workspace = true
 x509-parser.workspace = true
 libc = "0.2"
 # youki's libcontainer, built without a C compiler.
-libcontainer = { package = "nordisk-libcontainer", version = "0.10", default-features = false, features = ["v2", "heimdall"], optional = true }
+libcontainer = { package = "nordisk-libcontainer", version = "0.10.1", default-features = false, features = ["v2", "heimdall"], optional = true }
 heimdall-seccomp = { package = "nordisk-heimdall-seccomp", version = "0.6", optional = true }
 oci-spec = { version = "0.10", default-features = false, features = ["runtime"], optional = true }
 nix = { version = "0.31", features = ["mount", "sched", "signal", "process", "net", "fs"], optional = true }
