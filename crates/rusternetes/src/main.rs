@@ -297,6 +297,11 @@ struct Args {
     /// network plugins that allocate from it.
     #[arg(long)]
     pod_cidr: Option<String>,
+
+    /// The address of this node, as the other nodes reach it. Without it: the
+    /// address of the default route.
+    #[arg(long)]
+    node_ip: Option<std::net::Ipv4Addr>,
 }
 
 fn main() -> Result<()> {
@@ -734,6 +739,7 @@ async fn run() -> Result<()> {
         client_key_file,
         serving_tls: kubelet_serving_tls,
         pod_cidr: args.pod_cidr,
+        node_ip: args.node_ip,
     };
     let kubelet_handle = if on("kubelet") {
         Some(tokio::spawn(supervise_component("Kubelet", move || {

@@ -647,6 +647,15 @@ impl Kubelet {
         self
     }
 
+    /// The node's address, instead of the one of its default route: for a node
+    /// with several networks.
+    pub fn with_node_ip(mut self, node_ip: Option<std::net::Ipv4Addr>) -> Self {
+        Arc::get_mut(&mut self.runtime)
+            .expect("with_node_ip is called before the kubelet runs")
+            .node_ip = node_ip;
+        self
+    }
+
     async fn register_node(&self) -> Result<()> {
         info!("Registering node: {}", self.node_name);
 
@@ -697,7 +706,7 @@ impl Kubelet {
             addresses: Some(vec![
                 NodeAddress {
                     address_type: "InternalIP".to_string(),
-                    address: Self::detect_internal_ip(),
+                    address: self.runtime.node_address(),
                 },
                 NodeAddress {
                     address_type: "Hostname".to_string(),
@@ -989,7 +998,7 @@ impl Kubelet {
         if let Some(ref mut status) = node.status {
             let addresses = status.addresses.get_or_insert_with(Vec::new);
             if addresses.is_empty() {
-                let ip = Self::detect_internal_ip();
+                let ip = self.runtime.node_address();
                 if ip != "127.0.0.1" {
                     addresses.push(rusternetes_common::resources::NodeAddress {
                         address_type: "InternalIP".to_string(),
@@ -2354,7 +2363,7 @@ impl Kubelet {
                                 if let Some(status) = &mut new_pod.status {
                                     status.pod_ip = pod_ip;
                                     status.pod_i_ps = pod_i_ps;
-                                    status.host_ip = Some(Self::detect_internal_ip());
+                                    status.host_ip = Some(self.runtime.node_address());
                                     Self::set_sandbox_condition(status, true);
                                 }
                                 self.storage.update(&key, &new_pod).await?;
@@ -2370,7 +2379,7 @@ impl Kubelet {
                                 phase: Some(Phase::Running),
                                 message: Some("All containers started".to_string()),
                                 reason: None,
-                                host_ip: Some(Self::detect_internal_ip()),
+                                host_ip: Some(self.runtime.node_address()),
                                 pod_ip,
                                 conditions: Some(conditions),
                                 container_statuses,
@@ -2380,7 +2389,7 @@ impl Kubelet {
                                 resource_claim_statuses: None,
                                 observed_generation: observed_gen,
                                 host_i_ps: Some(vec![rusternetes_common::resources::pod::HostIP {
-                                    ip: Self::detect_internal_ip(),
+                                    ip: self.runtime.node_address(),
                                 }]),
                                 pod_i_ps,
                                 nominated_node_name: None,
@@ -2587,7 +2596,7 @@ impl Kubelet {
                                     phase: Some(Phase::Pending),
                                     message: Some(err_msg),
                                     reason: Some(reason),
-                                    host_ip: Some(Self::detect_internal_ip()),
+                                    host_ip: Some(self.runtime.node_address()),
                                     pod_ip: None,
                                     conditions: None,
                                     container_statuses,
@@ -2598,7 +2607,7 @@ impl Kubelet {
                                     observed_generation: observed_gen,
                                     host_i_ps: Some(vec![
                                         rusternetes_common::resources::pod::HostIP {
-                                            ip: Self::detect_internal_ip(),
+                                            ip: self.runtime.node_address(),
                                         },
                                     ]),
                                     pod_i_ps: None,
@@ -2753,7 +2762,7 @@ impl Kubelet {
                                     phase: Some(phase),
                                     message: Some(status_msg),
                                     reason: Some(reason),
-                                    host_ip: Some(Self::detect_internal_ip()),
+                                    host_ip: Some(self.runtime.node_address()),
                                     pod_ip: None,
                                     conditions: Some(failed_conditions),
                                     container_statuses: app_container_statuses,
@@ -2764,7 +2773,7 @@ impl Kubelet {
                                     observed_generation: observed_gen,
                                     host_i_ps: Some(vec![
                                         rusternetes_common::resources::pod::HostIP {
-                                            ip: Self::detect_internal_ip(),
+                                            ip: self.runtime.node_address(),
                                         },
                                     ]),
                                     pod_i_ps: None,
@@ -2889,7 +2898,7 @@ impl Kubelet {
                         phase: Some(Phase::Running),
                         message: Some("All containers started".to_string()),
                         reason: None,
-                        host_ip: Some(Self::detect_internal_ip()),
+                        host_ip: Some(self.runtime.node_address()),
                         pod_ip,
                         conditions: Some(conditions),
                         container_statuses,
@@ -3616,7 +3625,7 @@ impl Kubelet {
                                             phase: Some(Phase::Running),
                                             message: Some("Liveness probe failed".to_string()),
                                             reason: Some("Restarting".to_string()),
-                                            host_ip: Some(Self::detect_internal_ip()),
+                                            host_ip: Some(self.runtime.node_address()),
                                             pod_ip: None,
                                             conditions: None,
                                             container_statuses: None,
@@ -3627,7 +3636,7 @@ impl Kubelet {
                                             observed_generation: new_pod.metadata.generation,
                                             host_i_ps: Some(vec![
                                                 rusternetes_common::resources::pod::HostIP {
-                                                    ip: Self::detect_internal_ip(),
+                                                    ip: self.runtime.node_address(),
                                                 },
                                             ]),
                                             pod_i_ps: None,
@@ -6319,6 +6328,23 @@ mod tests {
             assert_eq!(spec.pod_cidr.as_deref(), expected);
             assert_eq!(spec.pod_cidrs, expected.map(|cidr| vec![cidr.to_string()]));
         }
+    }
+
+    #[tokio::test]
+    async fn a_node_is_at_the_address_it_was_given() {
+        use rusternetes_common::resources::Node;
+        use rusternetes_storage::Storage;
+
+        let (_volumes, kubelet, _backend) = worker_fixture().await;
+        let kubelet = std::sync::Arc::into_inner(kubelet)
+            .unwrap()
+            .with_node_ip(Some([10, 77, 0, 2].into()));
+        kubelet.register_node().await.unwrap();
+        let node: Node = kubelet.storage.get("/registry/nodes/node-1").await.unwrap();
+        let addresses = node.status.unwrap().addresses.unwrap();
+        let internal = addresses.iter().find(|a| a.address_type == "InternalIP");
+        assert_eq!(internal.unwrap().address, "10.77.0.2");
+        assert_eq!(kubelet.runtime.node_address(), "10.77.0.2");
     }
 
     #[tokio::test]

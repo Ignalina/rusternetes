@@ -250,6 +250,8 @@ pub struct ContainerRuntime {
     supports_uts_container_mode: bool,
     relabel_pod_volumes: bool,
     kubernetes_service_host: String,
+    /// The address this node was given (`--node-ip`).
+    pub(crate) node_ip: Option<std::net::Ipv4Addr>,
     /// Optional TokenRequest HTTP/mTLS client for minting tokens via the API server
     token_requester: Option<TokenRequester>,
     /// Fallback local token manager when `token_requester` is `None` (standalone unit tests)
@@ -1053,6 +1055,7 @@ impl ContainerRuntime {
             supports_uts_container_mode,
             relabel_pod_volumes,
             kubernetes_service_host,
+            node_ip: None,
             token_requester,
             token_manager,
             probe_states: Mutex::new(HashMap::new()),
@@ -1063,6 +1066,22 @@ impl ContainerRuntime {
             host_network_pods: Mutex::new(std::collections::HashSet::new()),
             pod_certificates: pod_certificate::Manager::default(),
         })
+    }
+
+    /// The Node's InternalIP.
+    pub(crate) fn node_address(&self) -> String {
+        match self.node_ip {
+            Some(ip) => ip.to_string(),
+            None => crate::kubelet::Kubelet::detect_internal_ip(),
+        }
+    }
+
+    /// The pod IP of a host-network pod.
+    fn host_network_ip(&self) -> String {
+        match self.node_ip {
+            Some(ip) => ip.to_string(),
+            None => node_internal_ip(),
+        }
     }
 
     /// Use this CSI manager instead of the default one.
@@ -1841,7 +1860,7 @@ impl ContainerRuntime {
         // can learn the pod's IP before creating real containers (which need the IP
         // in their environment for Downward API env vars like SONOBUOY_ADVERTISE_IP).
         let mut pod_ip: Option<String> = if host_network && !self.backend.manages_pod_network() {
-            Some(node_internal_ip())
+            Some(self.host_network_ip())
         } else if self.use_cni {
             if let Some(cni) = &self.cni {
                 cni.get_container_ip(&pod_key(pod))
@@ -2562,7 +2581,7 @@ impl ContainerRuntime {
                 uid: pod.metadata.uid.clone(),
                 annotations: pod.metadata.annotations.clone().unwrap_or_default(),
                 host_network,
-                host_ip: host_network.then(crate::kubelet::Kubelet::detect_internal_ip),
+                host_ip: host_network.then(|| self.node_address()),
                 host_ipc: spec.host_ipc.unwrap_or(false),
                 host_pid: spec.host_pid.unwrap_or(false),
                 share_process_namespace: spec.share_process_namespace.unwrap_or(false),
@@ -9223,7 +9242,7 @@ impl ContainerRuntime {
         if !self.backend.manages_pod_network()
             && self.host_network_pods.lock().unwrap().contains(&key)
         {
-            return Ok(Some(node_internal_ip()));
+            return Ok(Some(self.host_network_ip()));
         }
         // If using CNI, get IP from CNI runtime
         if self.use_cni {

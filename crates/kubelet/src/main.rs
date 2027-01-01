@@ -105,6 +105,11 @@ struct Args {
     /// The node's range of pod addresses, registered as `spec.podCIDR`
     #[arg(long)]
     pod_cidr: Option<String>,
+
+    /// The address of this node, as the other nodes reach it. Without it: the
+    /// address of the default route.
+    #[arg(long)]
+    node_ip: Option<std::net::Ipv4Addr>,
 }
 
 fn main() -> Result<()> {
@@ -313,7 +318,8 @@ async fn run() -> Result<()> {
             token_requester,
         )
         .await?
-        .with_pod_cidr(args.pod_cidr),
+        .with_pod_cidr(args.pod_cidr)
+        .with_node_ip(args.node_ip),
     );
     kubelet.run().await?;
 

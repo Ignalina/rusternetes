@@ -42,6 +42,8 @@ pub struct KubeletConfig {
     /// The Node's `spec.podCIDR`, for network plugins that take the pod
     /// addresses of a node from it.
     pub pod_cidr: Option<String>,
+    /// The Node's InternalIP. `None`: the address of the default route.
+    pub node_ip: Option<std::net::Ipv4Addr>,
 }
 
 impl Default for KubeletConfig {
@@ -63,6 +65,7 @@ impl Default for KubeletConfig {
             client_key_file: None,
             serving_tls: None,
             pod_cidr: None,
+            node_ip: None,
         }
     }
 }
@@ -160,7 +163,8 @@ pub async fn run_with_backend(
             token_requester,
         )
         .await?
-        .with_pod_cidr(config.pod_cidr),
+        .with_pod_cidr(config.pod_cidr)
+        .with_node_ip(config.node_ip),
     );
     let logs_backend = k.backend();
     let serving_tls = config.serving_tls.clone();
