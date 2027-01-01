@@ -126,7 +126,7 @@ struct Args {
     #[arg(long, default_value = "10.96.0.10")]
     cluster_dns: String,
 
-    /// IPv4 address and port for DNS (UDP and TCP). 0.0.0.0 selects the node's primary IPv4.
+    /// IPv4 address and port for DNS (UDP and TCP). 0.0.0.0 selects --node-ip, else the node's primary IPv4.
     #[arg(long, default_value = "0.0.0.0:10053")]
     dns_listen_addr: std::net::SocketAddrV4,
 
@@ -465,7 +465,7 @@ async fn run() -> Result<()> {
     if on("api-server") && !args.disable_dns {
         dns::start(
             storage.clone(),
-            args.dns_listen_addr,
+            dns_addr(args.dns_listen_addr, args.node_ip),
             args.cluster_dns.parse()?,
             args.node_name.clone(),
         )
@@ -977,9 +977,30 @@ fn resolve_kubernetes_service_host(
         .unwrap_or_else(|| rusternetes_api_server::bootstrap::KUBERNETES_SERVICE_IP.to_string())
 }
 
+/// Where the cluster's DNS answers: at the node's own address, unless one is asked for.
+fn dns_addr(
+    asked: std::net::SocketAddrV4,
+    node_ip: Option<std::net::Ipv4Addr>,
+) -> std::net::SocketAddrV4 {
+    match node_ip {
+        Some(ip) if asked.ip().is_unspecified() => std::net::SocketAddrV4::new(ip, asked.port()),
+        _ => asked,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dns_answers_at_the_address_of_the_node() {
+        let at = |addr: &str, ip: Option<[u8; 4]>| {
+            super::dns_addr(addr.parse().unwrap(), ip.map(Into::into)).to_string()
+        };
+        assert_eq!(at("0.0.0.0:10053", Some([10, 77, 0, 2])), "10.77.0.2:10053");
+        assert_eq!(at("10.1.2.3:53", Some([10, 77, 0, 2])), "10.1.2.3:53");
+        assert_eq!(at("0.0.0.0:10053", None), "0.0.0.0:10053");
+    }
 
     #[test]
     fn worker_only_requires_certificate_files_and_uses_a_distinct_port() {
